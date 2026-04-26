@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2a6b8a">
+<title>רגע - כלי עזרה ראשונה לחרדה</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    background: linear-gradient(180deg, #e8f4f8 0%, #d4e9f1 100%);
+    color: #1a3a4a;
+    min-height: 100vh;
+    padding: 20px 16px;
+    line-height: 1.5;
+  }
+  #app { max-width: 520px; margin: 0 auto; }
+  .fade-in { animation: fadeIn 0.4s ease-out; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  h1 { font-size: 26px; margin-bottom: 8px; font-weight: 700; line-height: 1.3; }
+  h2 { font-size: 22px; margin-bottom: 12px; font-weight: 700; }
+  p { font-size: 16px; line-height: 1.6; margin-bottom: 12px; color: #2d4a5a; }
+  .subtitle { color: #5a7a8a; font-size: 15px; margin-bottom: 24px; }
+
+  .card {
+    background: white;
+    border-radius: 24px;
+    padding: 28px 24px;
+    box-shadow: 0 8px 24px rgba(42, 107, 138, 0.12);
+    margin-bottom: 16px;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+  }
+  button:active { transform: scale(0.98); }
+
+  .btn-primary {
+    background: #2a6b8a;
+    color: white;
+    border-radius: 16px;
+    padding: 18px 24px;
+    font-size: 18px;
+    font-weight: 600;
+    width: 100%;
+    box-shadow: 0 4px 12px rgba(42, 107, 138, 0.25);
+  }
+  .btn-secondary {
+    background: white;
+    color: #2a6b8a;
+    border: 2px solid #2a6b8a;
+    border-radius: 16px;
+    padding: 16px 20px;
+    font-size: 16px;
+    font-weight: 600;
+    width: 100%;
+  }
+  .btn-soft {
+    background: rgba(255,255,255,0.7);
+    color: #1a3a4a;
+    border: 1px solid rgba(42, 107, 138, 0.2);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 15px;
+    width: 100%;
+    text-align: right;
+  }
+  .btn-soft:hover { background: white; }
+
+  .stack > * + * { margin-top: 12px; }
+
+  .breath-circle {
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #4a9bb8 0%, #2a6b8a 100%);
+    margin: 30px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 24px;
+    font-weight: 600;
+    box-shadow: 0 0 40px rgba(74, 155, 184, 0.4);
+    transition: transform 4s ease-in-out;
+  }
+  .breath-circle.inhale { transform: scale(1.15); }
+  .breath-circle.exhale { transform: scale(0.85); }
+  .breath-count { font-size: 14px; color: #5a7a8a; text-align: center; margin-top: 16px; }
+
+  .progress-dots { display: flex; gap: 6px; justify-content: center; margin: 16px 0; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(42, 107, 138, 0.2); }
+  .dot.active { background: #2a6b8a; }
+
+  .crisis-banner {
+    background: #fff4e6;
+    border: 1px solid #ffb366;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 16px;
+    font-size: 14px;
+    color: #8a4a00;
+    line-height: 1.5;
+    cursor: pointer;
+  }
+
+  .sense-box {
+    background: #f0f7fa;
+    border-radius: 14px;
+    padding: 28px 18px;
+    margin: 12px 0;
+    text-align: center;
+  }
+  .sense-number { font-size: 48px; font-weight: 700; color: #2a6b8a; line-height: 1; }
+  .sense-label { font-size: 18px; color: #2d4a5a; margin-top: 8px; font-weight: 700; }
+
+  .tip-box {
+    background: #f0f7fa;
+    border-right: 4px solid #2a6b8a;
+    padding: 16px;
+    border-radius: 8px;
+    margin: 12px 0;
+  }
+  .tip-title { font-weight: 700; font-size: 17px; color: #2a6b8a; margin-bottom: 6px; }
+  .tip-text { font-size: 15px; line-height: 1.7; color: #2d4a5a; }
+
+  .footer-note {
+    text-align: center;
+    font-size: 13px;
+    color: #5a7a8a;
+    margin-top: 20px;
+    line-height: 1.5;
+    padding: 0 16px;
+  }
+
+  /* Disable pull-to-refresh during breathing */
+  body.no-scroll { overscroll-behavior: none; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="screen"></div>
+</div>
+
+<script>
+(function() {
+  const screen = document.getElementById('screen');
+  const state = { view: 'home', breathTimer: null };
+
+  // Helper: create element
+  function h(tag, attrs, kids) {
+    const e = document.createElement(tag);
+    if (attrs) {
+      for (const k in attrs) {
+        if (k === 'onclick') e.onclick = attrs[k];
+        else if (k === 'class') e.className = attrs[k];
+        else if (k === 'html') e.innerHTML = attrs[k];
+        else e.setAttribute(k, attrs[k]);
+      }
+    }
+    if (kids) {
+      (Array.isArray(kids) ? kids : [kids]).forEach(k => {
+        if (k == null) return;
+        if (typeof k === 'string') e.appendChild(document.createTextNode(k));
+        else e.appendChild(k);
+      });
+    }
+    return e;
+  }
+
+  function go(view) {
+    if (state.breathTimer) { clearTimeout(state.breathTimer); state.breathTimer = null; }
+    state.view = view;
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function render() {
+    screen.innerHTML = '';
+    const views = { home, breathing, grounding, thoughts, afterward, crisis };
+    const node = (views[state.view] || home)();
+    node.classList.add('fade-in');
+    screen.appendChild(node);
+  }
+
+  // ========== HOME ==========
+  function home() {
+    const card = h('div', { class: 'card' }, [
+      h('h1', null, 'רגע. אתה לא לבד.'),
+      h('p', { class: 'subtitle' }, 'אם אתה חווה התקף חרדה או פחד — יש פה כלים שיכולים לעזור עכשיו. בחר מה שמרגיש לך נכון.'),
+      h('div', { class: 'crisis-banner', onclick: () => go('crisis') }, 'במצוקה חמורה? לחץ כאן למידע על עזרה דחופה ←'),
+      h('div', { class: 'stack' }, [
+        h('button', { class: 'btn-primary', onclick: () => go('breathing') }, '🫁 תרגיל נשימה מרגיע'),
+        h('button', { class: 'btn-secondary', onclick: () => go('grounding') }, '🌍 תרגיל הקרקעה 5-4-3-2-1'),
+        h('button', { class: 'btn-secondary', onclick: () => go('thoughts') }, '💭 מחשבות שיעזרו ברגע הזה')
+      ])
+    ]);
+    const foot = h('div', { class: 'footer-note' }, 'הכלי הזה לא מחליף טיפול מקצועי. אם אתה חווה התקפים חוזרים — כדאי לפנות לאיש מקצוע.');
+    return h('div', null, [card, foot]);
+  }
+
+  // ========== BREATHING ==========
+  function breathing() {
+    const circle = h('div', { class: 'breath-circle' }, 'התכונן...');
+    const countDiv = h('div', { class: 'breath-count' }, 'נתחיל בעוד רגע');
+    const btnRow = h('div', { class: 'stack', style: 'margin-top: 24px;' });
+    btnRow.appendChild(h('button', { class: 'btn-soft', onclick: () => go('home') }, 'חזרה'));
+
+    const card = h('div', { class: 'card', style: 'text-align: center;' }, [
+      h('h2', null, 'נשימה מרגיעה'),
+      h('p', { class: 'subtitle' }, 'שאיפה 4 שניות · החזקה 4 · נשיפה 6'),
+      circle,
+      countDiv,
+      btnRow
+    ]);
+
+    let cycle = 0;
+    const total = 8;
+
+    function nextPhase() {
+      if (cycle >= total) {
+        circle.textContent = 'סיימת 💙';
+        circle.classList.remove('inhale', 'exhale');
+        countDiv.textContent = 'איך אתה מרגיש עכשיו?';
+        btnRow.innerHTML = '';
+        btnRow.appendChild(h('button', { class: 'btn-primary', onclick: () => go('afterward') }, 'קצת יותר טוב'));
+        btnRow.appendChild(h('button', { class: 'btn-secondary', onclick: () => go('breathing') }, 'עוד סיבוב'));
+        btnRow.appendChild(h('button', { class: 'btn-soft', onclick: () => go('grounding') }, 'ננסה תרגיל אחר'));
+        return;
+      }
+      cycle++;
+      countDiv.textContent = 'מחזור ' + cycle + ' מתוך ' + total;
+      // שאיפה - 4s
+      circle.textContent = 'שאיפה';
+      circle.classList.remove('exhale');
+      circle.classList.add('inhale');
+      state.breathTimer = setTimeout(() => {
+        // החזקה - 4s
+        circle.textContent = 'החזקה';
+        state.breathTimer = setTimeout(() => {
+          // נשיפה - 6s
+          circle.textContent = 'נשיפה';
+          circle.classList.remove('inhale');
+          circle.classList.add('exhale');
+          state.breathTimer = setTimeout(nextPhase, 6000);
+        }, 4000);
+      }, 4000);
+    }
+    state.breathTimer = setTimeout(nextPhase, 1500);
+
+    return card;
+  }
+
+  // ========== GROUNDING 5-4-3-2-1 ==========
+  const groundingSteps = [
+    { num: 5, label: 'דברים שאתה רואה', hint: 'תסתכל סביבך. שם 5 דברים שאתה רואה — קיר, חפץ, צבע, אור, חלון.' },
+    { num: 4, label: 'דברים שאתה מרגיש', hint: 'תרגיש. הבגדים על העור, הרצפה מתחת לרגליים, הכיסא, טמפרטורה.' },
+    { num: 3, label: 'קולות שאתה שומע', hint: 'תקשיב. מאוורר, רחוב, הנשימה שלך, שעון.' },
+    { num: 2, label: 'ריחות שאתה מריח', hint: 'תנשום דרך האף. אוויר, קפה, בשמים, בית.' },
+    { num: 1, label: 'דבר שאתה טועם', hint: 'הלשון שלך. מים, מסטיק, טעם בפה.' }
+  ];
+  let groundingStep = 0;
+
+  function grounding() {
+    if (groundingStep === 0 && state.view !== state.lastView) {
+      // reset on fresh entry
+    }
+    state.lastView = 'grounding';
+
+    if (groundingStep >= groundingSteps.length) {
+      const card = h('div', { class: 'card' }, [
+        h('h2', null, 'יפה מאוד.'),
+        h('div', { class: 'tip-box', html: '<div class="tip-text">עכשיו אתה פה, ברגע הזה. לא בעבר, לא בעתיד. הגוף שלך במקום בטוח.</div>' }),
+        h('div', { class: 'stack', style: 'margin-top: 20px;' }, [
+          h('button', { class: 'btn-primary', onclick: () => { groundingStep = 0; go('afterward'); } }, 'אני מרגיש יותר טוב'),
+          h('button', { class: 'btn-secondary', onclick: () => { groundingStep = 0; go('breathing'); } }, 'ננסה נשימה'),
+          h('button', { class: 'btn-soft', onclick: () => { groundingStep = 0; go('home'); } }, 'חזרה להתחלה')
+        ])
+      ]);
+      return card;
+    }
+
+    const current = groundingSteps[groundingStep];
+
+    // Progress dots
+    const dots = h('div', { class: 'progress-dots' });
+    for (let i = 0; i < groundingSteps.length; i++) {
+      dots.appendChild(h('div', { class: i <= groundingStep ? 'dot active' : 'dot' }));
+    }
+
+    const senseBox = h('div', { class: 'sense-box' }, [
+      h('div', { class: 'sense-number' }, String(current.num)),
+      h('div', { class: 'sense-label' }, current.label)
+    ]);
+
+    const card = h('div', { class: 'card' }, [
+      h('h2', null, 'תרגיל הקרקעה'),
+      h('p', { class: 'subtitle' }, 'החושים מחזירים אותך לרגע הנוכחי. תתקדם בקצב שלך.'),
+      dots,
+      senseBox,
+      h('p', { style: 'text-align: center; color: #2d4a5a; margin-top: 16px;' }, current.hint),
+      h('div', { class: 'stack', style: 'margin-top: 20px;' }, [
+        h('button', { class: 'btn-primary', onclick: () => { groundingStep++; render(); } },
+          groundingStep === groundingSteps.length - 1 ? 'סיימתי' : 'מצאתי — הלאה'),
+        h('button', { class: 'btn-soft', onclick: () => { groundingStep = 0; go('home'); } }, 'עצור וחזור')
+      ])
+    ]);
+    return card;
+  }
+
+  // ========== THOUGHTS ==========
+  function thoughts() {
+    const list = [
+      { t: 'זה יעבור', x: 'התקף חרדה מגיע לשיא תוך כעשר דקות ואז שוכך. הגוף שלי לא יכול להחזיק את זה יותר מזה. אני רק צריך לעבור את הגל.' },
+      { t: 'זה לא מסוכן', x: 'הדופק המהיר, הנשימה הקצרה, הסחרחורת — זו תגובה של מערכת ההישרדות. לא אתעלף, לא אקרוס, לא אמות. זה לא נעים — אבל זה לא מסוכן.' },
+      { t: 'אני לא המחשבות שלי', x: 'המחשבות המפחידות שעוברות לי עכשיו בראש הן רעש, לא אמת. המוח במצב אזעקה ומשדר תרחישים. אני לא חייב להאמין להם.' },
+      { t: 'אני במקום בטוח', x: 'ברגע הזה, באמת, הגוף שלי במקום בטוח. אין סכנה מיידית. יש חרדה — אבל חרדה וסכנה זה לא אותו דבר.' },
+      { t: 'כבר עברתי את זה', x: 'זו לא הפעם הראשונה שאני מרגיש ככה. תמיד יצאתי מזה. גם הפעם אצא.' }
+    ];
+
+    const tips = list.map(item => h('div', { class: 'tip-box' }, [
+      h('div', { class: 'tip-title' }, item.t),
+      h('div', { class: 'tip-text' }, item.x)
+    ]));
+
+    const card = h('div', { class: 'card' }, [
+      h('h2', null, 'מחשבות שיכולות לעזור'),
+      h('p', { class: 'subtitle' }, 'תקרא לאט. אפשר לחזור כמה פעמים. אל תילחם במחשבות המפחידות — רק תוסיף את אלה לצד.'),
+      ...tips,
+      h('div', { class: 'stack', style: 'margin-top: 20px;' }, [
+        h('button', { class: 'btn-primary', onclick: () => go('breathing') }, '🫁 עכשיו תרגיל נשימה'),
+        h('button', { class: 'btn-secondary', onclick: () => go('grounding') }, '🌍 תרגיל הקרקעה'),
+        h('button', { class: 'btn-soft', onclick: () => go('home') }, 'חזרה להתחלה')
+      ])
+    ]);
+    return card;
+  }
+
+  // ========== AFTERWARD ==========
+  function afterward() {
+    const card = h('div', { class: 'card' }, [
+      h('h2', null, 'יפה שהגעת עד כאן 💙'),
+      h('p', null, 'עברת את הרגע הקשה. זה היה קשה — ועשית את זה.'),
+      h('div', { class: 'tip-box' }, [
+        h('div', { class: 'tip-title' }, 'מחשבה לטווח הארוך'),
+        h('div', { class: 'tip-text', html:
+          'החיים לא נטולי חרדה, פחד או בעיות — וזאת גם לא המטרה. המטרה היא לבנות את היכולת לעבור דרך רגעים קשים, להתמודד, ולצאת מהם חזקים יותר.<br><br>' +
+          'כל פעם שאתה יוצא מאזור הנוחות — מתאמן, מתמודד, נושם דרך משהו קשה — אתה בונה שריר מנטלי. הכלים לחיים האמיתיים נבנים ברגעים האלה.'
+        })
+      ]),
+      h('p', { style: 'margin-top: 16px;' }, 'אם ההתקפים חוזרים ופוגעים בחיי היום-יום — כדאי לפנות לפסיכולוג/ית או רופא/ת משפחה. יש היום טיפולים מצוינים (CBT, טיפול בחשיפה). זו לא חולשה — זו פעולה של אדם חזק.'),
+      h('div', { class: 'stack', style: 'margin-top: 20px;' }, [
+        h('button', { class: 'btn-primary', onclick: () => go('home') }, 'חזרה להתחלה')
+      ])
+    ]);
+    return card;
+  }
+
+  // ========== CRISIS ==========
+  function crisis() {
+    const card = h('div', { class: 'card' }, [
+      h('h2', null, 'עזרה דחופה'),
+      h('p', null, 'אם אתה או מישהו שאתה מכיר במצוקה חמורה, יש קווי סיוע חינמיים וזמינים:'),
+      h('div', { class: 'stack' }, [
+        h('div', { class: 'tip-box' }, [
+          h('div', { class: 'tip-title' }, 'ער"ן — עזרה ראשונה נפשית'),
+          h('div', { class: 'tip-text', html: 'חיוג: <strong>1201</strong><br>זמין 24/7, בעברית וערבית' })
+        ]),
+        h('div', { class: 'tip-box' }, [
+          h('div', { class: 'tip-title' }, 'סה"ר — סיוע והקשבה ברשת'),
+          h('div', { class: 'tip-text', html: 'צ׳אט אנונימי באתר <strong>sahar.org.il</strong>' })
+        ]),
+        h('div', { class: 'tip-box' }, [
+          h('div', { class: 'tip-title' }, 'מצוקה מיידית / סכנת חיים'),
+          h('div', { class: 'tip-text', html: 'חיוג: <strong>101</strong> (מד"א) או פנה לחדר מיון הקרוב' })
+        ])
+      ]),
+      h('div', { class: 'stack', style: 'margin-top: 20px;' }, [
+        h('button', { class: 'btn-secondary', onclick: () => go('home') }, 'חזרה')
+      ])
+    ]);
+    return card;
+  }
+
+  render();
+})();
+</script>
+
+</body>
+</html>
